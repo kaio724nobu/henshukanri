@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>編集管理システム</title>
+<style>
+  :root {
+    --primary: #4F6EF7;
+    --primary-light: #EEF1FE;
+    --success: #22c55e;
+    --success-light: #f0fdf4;
+    --danger: #ef4444;
+    --danger-light: #fff0f0;
+    --warning: #f59e0b;
+    --warning-light: #fffbeb;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-400: #9ca3af;
+    --gray-600: #4b5563;
+    --gray-900: #111827;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    background: var(--gray-50); color: var(--gray-900); min-height: 100vh;
+  }
+  header {
+    background: var(--primary); color: white;
+    padding: 16px 24px; display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 2px 8px rgba(79,110,247,.25);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; }
+
+  nav {
+    display: flex; background: white;
+    border-bottom: 2px solid var(--gray-200); padding: 0 16px;
+    overflow-x: auto; white-space: nowrap;
+  }
+  nav button {
+    padding: 13px 18px; border: none; background: none; cursor: pointer;
+    font-size: 0.92rem; color: var(--gray-400); font-weight: 500;
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    transition: color .15s, border-color .15s; flex-shrink: 0;
+    font-family: inherit;
+  }
+  nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+  nav button:hover:not(.active) { color: var(--gray-600); }
+
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  .card {
+    background: white; border-radius: var(--radius);
+    border: 1px solid var(--gray-200); padding: 20px 22px; margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: .98rem; font-weight: 700; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  label { display: block; font-size: .85rem; font-weight: 600; color: var(--gray-600); margin-bottom: 5px; }
+  input[type="text"], input[type="number"], input[type="month"], select {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--gray-200);
+    border-radius: 8px; font-size: .93rem; outline: none;
+    transition: border-color .15s; background: white; font-family: inherit;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+  .form-row { display: flex; gap: 10px; align-items: flex-end; }
+  .form-row .field { flex: 1; }
+
+  .btn {
+    padding: 9px 18px; border: none; border-radius: 8px;
+    font-size: .88rem; font-weight: 600; cursor: pointer;
+    transition: opacity .15s, transform .08s; white-space: nowrap; font-family: inherit;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { opacity: .88; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-success:hover { opacity: .88; }
+  .btn-danger { background: var(--danger-light); color: var(--danger); border: 1px solid #fecaca; }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-warning { background: var(--warning-light); color: var(--warning); border: 1px solid #fde68a; }
+  .btn-warning:hover { background: #fef3c7; }
+  .btn-ghost { background: var(--gray-100); color: var(--gray-600); }
+  .btn-ghost:hover { background: var(--gray-200); }
+  .btn-sm { padding: 5px 12px; font-size: .8rem; }
+
+  /* Badge */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 12px; font-size: .78rem; font-weight: 700;
+  }
+  .badge-pending  { background: var(--warning-light); color: var(--warning); }
+  .badge-approved { background: var(--success-light); color: var(--success); }
+  .badge-rejected { background: var(--danger-light); color: var(--danger); }
+
+  /* Editor input - entry rows */
+  .entry-form-header {
+    display: grid;
+    grid-template-columns: 1fr 160px 80px 36px;
+    gap: 8px; padding: 0 0 8px 0;
+    border-bottom: 2px solid var(--gray-200);
+    margin-bottom: 8px;
+  }
+  .entry-form-header span { font-size: .78rem; font-weight: 700; color: var(--gray-600); }
+  .entry-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 160px 80px 36px;
+    gap: 8px; align-items: center; margin-bottom: 8px;
+  }
+  .entry-row-grid input, .entry-row-grid select { margin: 0; }
+  .entry-row-grid .remove-btn {
+    width: 32px; height: 32px; border-radius: 6px;
+    border: 1px solid #fecaca; background: var(--danger-light);
+    color: var(--danger); cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; padding: 0;
+  }
+  .entry-row-grid .remove-btn:hover { background: #fee2e2; }
+
+  /* Submission cards */
+  .submission-card {
+    border: 1px solid var(--gray-200); border-radius: var(--radius);
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .submission-card-header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 16px; background: var(--gray-50);
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .submission-card-header .editor-name { font-weight: 700; font-size: .98rem; }
+  .submission-card-header .month-label { color: var(--gray-600); font-size: .88rem; }
+  .submission-card-header .submitted-at { color: var(--gray-400); font-size: .8rem; margin-left: auto; }
+  .submission-card-body { padding: 14px 16px; }
+
+  .entry-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .entry-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; background: var(--gray-50);
+    border-radius: 7px; border: 1px solid var(--gray-200);
+    font-size: .88rem;
+  }
+  .entry-item .entry-title { flex: 1; font-weight: 500; }
+  .entry-item .entry-type {
+    padding: 2px 8px; border-radius: 10px;
+    background: var(--primary-light); color: var(--primary);
+    font-size: .78rem; font-weight: 700; white-space: nowrap;
+  }
+  .entry-item .entry-count { color: var(--gray-600); white-space: nowrap; font-size: .85rem; }
+
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Filter chips */
+  .filter-chips { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-chip {
+    padding: 6px 14px; border-radius: 16px; border: 1.5px solid var(--gray-200);
+    background: white; cursor: pointer; font-size: .85rem; font-weight: 600;
+    color: var(--gray-600); transition: all .12s;
+  }
+  .filter-chip.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+
+  /* Salary tab */
+  .month-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .month-chip {
+    padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--gray-200);
+    background: white; cursor: pointer; font-size: .88rem; font-weight: 600;
+    color: var(--gray-600); transition: all .12s;
+  }
+  .month-chip.active, .month-chip:hover {
+    background: var(--primary-light); border-color: var(--primary); color: var(--primary);
+  }
+
+  .salary-table { width: 100%; border-collapse: collapse; }
+  .salary-table th {
+    text-align: right; padding: 10px 12px; font-size: .8rem; font-weight: 700;
+    color: var(--gray-600); background: var(--gray-50); border-bottom: 2px solid var(--gray-200);
+  }
+  .salary-table th:first-child { text-align: left; }
+  .salary-table td {
+    padding: 11px 12px; border-bottom: 1px solid var(--gray-100);
+    text-align: right; font-size: .93rem;
+  }
+  .salary-table td:first-child { text-align: left; font-weight: 600; }
+  .salary-table tr:last-child td { border-bottom: none; }
+  .salary-table .subtotal { font-size: .82rem; color: var(--gray-400); }
+  .salary-table .total-row td {
+    font-weight: 700; background: var(--primary-light); color: var(--primary);
+  }
+
+  /* Settings */
+  .vtype-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; background: var(--gray-50);
+    border-radius: 8px; border: 1px solid var(--gray-200); margin-bottom: 8px;
+  }
+  .vtype-name { flex: 1; font-weight: 600; }
+  .editor-table { width: 100%; border-collapse: collapse; }
+  .editor-table th {
+    text-align: left; padding: 9px 12px; font-size: .8rem; font-weight: 700;
+    color: var(--gray-600); background: var(--gray-50); border-bottom: 2px solid var(--gray-200);
+  }
+  .editor-table td {
+    padding: 9px 10px; border-bottom: 1px solid var(--gray-100); vertical-align: middle;
+  }
+  .editor-table tr:last-child td { border-bottom: none; }
+  .editor-table input[type="number"] { width: 110px; padding: 7px 10px; font-size: .9rem; text-align: right; }
+
+  /* Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.38); z-index: 300;
+    align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: white; border-radius: 14px; padding: 26px;
+    min-width: 300px; max-width: 90vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,.18);
+  }
+  .modal h3 { font-size: .98rem; font-weight: 700; margin-bottom: 16px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1e293b; color: white; padding: 11px 22px;
+    border-radius: 24px; font-size: .88rem; font-weight: 600;
+    transition: transform .25s; z-index: 999; pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  .empty-msg { text-align: center; color: var(--gray-400); padding: 28px 0; font-size: .9rem; }
+
+  .notice {
+    padding: 10px 14px; border-radius: 8px; font-size: .86rem;
+    margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start;
+  }
+  .notice-info { background: var(--primary-light); color: var(--primary); border: 1px solid #c7d2fe; }
+  .notice-success { background: var(--success-light); color: #15803d; border: 1px solid #bbf7d0; }
+  .notice-warning { background: var(--warning-light); color: #92400e; border: 1px solid #fde68a; }
+
+  .count-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--danger); color: white; font-size: .72rem; font-weight: 700;
+  }
+
+  @media (max-width: 600px) {
+    .entry-form-header, .entry-row-grid {
+      grid-template-columns: 1fr 130px 70px 32px;
+    }
+    .salary-table th, .salary-table td { padding: 8px 8px; font-size: .82rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span>📋</span>
+  <h1>編集管理システム</h1>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('input')">📝 編集者入力</button>
+  <button onclick="showTab('review')" id="reviewTabBtn">✅ 管理者確認</button>
+  <button onclick="showTab('salary')">📊 給料確認</button>
+  <button onclick="showTab('settings')">⚙️ 設定</button>
+</nav>
+
+<main>
+
+  <!-- ===== 編集者入力タブ ===== -->
+  <div id="tab-input" class="tab active">
+    <div class="card">
+      <h2>📝 自分の情報を選択</h2>
+      <div class="form-row">
+        <div class="field">
+          <label>編集者名</label>
+          <select id="editorSelect" onchange="onEditorOrMonthChange()">
+            <option value="">選んでください</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>対象月</label>
+          <input type="month" id="editorMonth" onchange="onEditorOrMonthChange()">
+        </div>
+      </div>
+    </div>
+
+    <div id="inputFormArea" style="display:none">
+      <div id="deadlineNotice"></div>
+      <div id="existingSubmissionNotice"></div>
+      <div class="card">
+        <h2>🎬 編集した動画を入力</h2>
+        <div class="entry-form-header">
+          <span>動画タイトル・作品名</span>
+          <span>種類</span>
+          <span>本数</span>
+          <span></span>
+        </div>
+        <div id="entryRows"></div>
+        <button class="btn btn-ghost" onclick="addEntryRow()" style="width:100%; margin-top:4px;">
+          ＋ 行を追加
+        </button>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+        <button class="btn btn-primary" onclick="submitReport()" style="padding:11px 28px; font-size:.95rem;">
+          提出する →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 管理者確認タブ ===== -->
+  <div id="tab-review" class="tab">
+    <div class="filter-chips">
+      <button class="filter-chip active" onclick="setFilter('all')" id="filter-all">すべて</button>
+      <button class="filter-chip" onclick="setFilter('pending')" id="filter-pending">未確認</button>
+      <button class="filter-chip" onclick="setFilter('approved')" id="filter-approved">承認済</button>
+      <button class="filter-chip" onclick="setFilter('rejected')" id="filter-rejected">却下</button>
+    </div>
+    <div id="reviewList"></div>
+  </div>
+
+  <!-- ===== 給料確認タブ ===== -->
+  <div id="tab-salary" class="tab">
+    <div class="card">
+      <h2>📊 月を選んで確認</h2>
+      <div id="salaryMonthChips" class="month-chips">
+        <p class="empty-msg">承認済みのデータがありません</p>
+      </div>
+    </div>
+    <div class="card" id="salaryCard" style="display:none">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <h2 id="salaryTitle" style="margin-bottom:0"></h2>
+        <button class="btn btn-danger btn-sm" onclick="deleteMonthData()">🗑 この月のデータを削除</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="salary-table">
+          <thead id="salaryHead"></thead>
+          <tbody id="salaryBody"></tbody>
+          <tfoot id="salaryFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 設定タブ ===== -->
+  <div id="tab-settings" class="tab">
+    <div class="card">
+      <h2>🎬 動画の種類</h2>
+      <p style="font-size:.85rem;color:var(--gray-600);margin-bottom:12px;">最大5種類まで登録できます</p>
+      <div id="vtypeList"></div>
+      <div class="form-row" style="margin-top:12px;" id="addVtypeRow">
+        <div class="field">
+          <label>種類名</label>
+          <input type="text" id="newVtypeName" placeholder="例：長尺動画">
+        </div>
+        <button class="btn btn-primary" onclick="addVtype()">追加</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>👤 編集者を追加</h2>
+      <div class="form-row">
+        <div class="field">
+          <label>名前</label>
+          <input type="text" id="newEditorName" placeholder="例：田中 花子">
+        </div>
+        <button class="btn btn-primary" onclick="addEditor()">追加</button>
+      </div>
+    </div>
+
+    <div class="card" id="priceCard">
+      <h2>💴 編集者ごとの単価（円 / 本）</h2>
+      <p style="font-size:.85rem;color:var(--gray-600);margin-bottom:12px;">各欄に1本あたりの単価を入力してください</p>
+      <div style="overflow-x:auto;">
+        <table class="editor-table">
+          <thead id="priceHead"></thead>
+          <tbody id="priceBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- 種類名編集モーダル -->
+<div class="modal-bg" id="editVtypeModal">
+  <div class="modal">
+    <h3>🎬 種類名を編集</h3>
+    <label>種類名</label>
+    <input type="text" id="editVtypeName">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('editVtypeModal')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveVtype()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 却下コメントモーダル -->
+<div class="modal-bg" id="rejectModal">
+  <div class="modal">
+    <h3>❌ 却下する</h3>
+    <label>コメント（任意）</label>
+    <input type="text" id="rejectComment" placeholder="却下の理由など">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('rejectModal')">キャンセル</button>
+      <button class="btn btn-danger" onclick="confirmReject()">却下する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay" style="
+  display:flex; position:fixed; inset:0; background:rgba(255,255,255,.85);
+  z-index:500; align-items:center; justify-content:center; flex-direction:column; gap:14px;">
+  <div style="width:40px;height:40px;border:4px solid var(--gray-200);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;"></div>
+  <p style="color:var(--gray-600);font-size:.9rem;font-weight:600;">データを読み込み中...</p>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<div id="toast"></div>
+
+<!-- ============================================================
+  🔧 FIREBASE SDK
+============================================================ -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+// ============================================================
+//  🔧 ここにFirebaseの設定を貼り付けてください
+//  Firebase Console → プロジェクト設定 → ウェブアプリ → SDK設定
+// ============================================================
+const firebaseConfig = {
+  apiKey:            "AIzaSyBETkZQWaBIsEqGsZb1Zsbq4FbkicKPy-Q",
+  authDomain:        "heshukannri.firebaseapp.com",
+  databaseURL:       "https://heshukannri-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:         "heshukannri",
+  storageBucket:     "heshukannri.firebasestorage.app",
+  messagingSenderId: "785625988089",
+  appId:             "1:785625988089:web:b3e01cdb0fca9d509c1b28"
+};
+// ============================================================
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ===== State =====
+let videoTypes  = [];
+let editors     = [];
+let submissions = [];
+
+let editingVtypeId    = null;
+let rejectingSubId    = null;
+let currentFilter     = 'all';
+let selectedSalaryMonth = null;
+
+// Temporary entry rows state
+let entryRows = []; // [{id, title, vtypeId, count}]
+
+// ===== Loading overlay =====
+function showLoading(on) {
+  document.getElementById('loadingOverlay').style.display = on ? 'flex' : 'none';
+}
+
+// ===== Init — Firebase リアルタイムリスナー =====
+function init() {
+  showLoading(true);
+
+  const now = new Date();
+  document.getElementById('editorMonth').value = now.toISOString().slice(0, 7);
+
+  // 全データをリアルタイムで購読（他のユーザーの変更も即座に反映）
+  db.ref('/').on('value', snapshot => {
+    const d     = snapshot.val() || {};
+    videoTypes  = d.videoTypes  || [];
+    editors     = d.editors     || [];
+    submissions = d.submissions || [];
+
+    showLoading(false);
+    renderEditorSelect();
+    renderVtypeList();
+    renderPriceTable();
+    updateReviewBadge();
+
+    // 開いているタブも最新状態に更新
+    const activeTab = document.querySelector('.tab.active');
+    if (activeTab) {
+      if (activeTab.id === 'tab-review')  renderReviewList();
+      if (activeTab.id === 'tab-salary')  renderSalaryMonthChips();
+    }
+  }, err => {
+    showLoading(false);
+    alert('Firebase接続エラー：' + err.message + '\n\nfirebaseConfigの設定を確認してください。');
+  });
+}
+
+function saveAll() {
+  db.ref('/').set({ videoTypes, editors, submissions });
+}
+
+// ===== Toast =====
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+// ===== Tabs =====
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const idx = { input: 0, review: 1, salary: 2, settings: 3 };
+  document.querySelectorAll('nav button')[idx[name]].classList.add('active');
+  if (name === 'review') renderReviewList();
+  if (name === 'salary') renderSalaryMonthChips();
+}
+
+// ===== Review badge =====
+function updateReviewBadge() {
+  const pending = submissions.filter(s => s.status === 'pending').length;
+  const btn = document.getElementById('reviewTabBtn');
+  const badge = pending > 0
+    ? ` <span class="count-badge">${pending > 9 ? '9+' : pending}</span>`
+    : '';
+  btn.innerHTML = `✅ 管理者確認${badge}`;
+}
+
+// ===== Editor Select =====
+function renderEditorSelect() {
+  const sel = document.getElementById('editorSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">選んでください</option>'
+    + editors.map(e => `<option value="${e.id}" ${e.id === cur ? 'selected' : ''}>${esc(e.name)}</option>`).join('');
+}
+
+// ===== Deadline helpers =====
+function getDeadline(month) {
+  // Last day of the given month ("YYYY-MM")
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m, 0); // day 0 of next month = last day of this month
+}
+
+function renderDeadlineNotice(month) {
+  const deadline = getDeadline(month);
+  const today    = new Date();
+  today.setHours(0, 0, 0, 0);
+  deadline.setHours(0, 0, 0, 0);
+
+  const dateStr = deadline.toLocaleDateString('ja-JP', { year:'numeric', month:'long', day:'numeric' });
+  const diffMs  = deadline - today;
+  const diffDay = Math.ceil(diffMs / 86400000);
+
+  let html;
+  if (diffDay < 0) {
+    html = `<div class="notice notice-warning">⚠️ 締め切り（${dateStr}）を過ぎています。管理者に相談の上、提出してください。</div>`;
+  } else if (diffDay === 0) {
+    html = `<div class="notice notice-warning">⚠️ 今日が締め切りです（${dateStr}）。忘れずに提出してください。</div>`;
+  } else if (diffDay <= 3) {
+    html = `<div class="notice notice-warning">📅 締め切りまで残り ${diffDay} 日です（${dateStr}）</div>`;
+  } else {
+    html = `<div class="notice notice-info">📅 締め切り：${dateStr}</div>`;
+  }
+  document.getElementById('deadlineNotice').innerHTML = html;
+}
+
+// ===== Editor Input Tab =====
+function onEditorOrMonthChange() {
+  const editorId = document.getElementById('editorSelect').value;
+  const month    = document.getElementById('editorMonth').value;
+  const area     = document.getElementById('inputFormArea');
+  const notice   = document.getElementById('existingSubmissionNotice');
+
+  if (!editorId || !month) { area.style.display = 'none'; return; }
+
+  area.style.display = 'block';
+  renderDeadlineNotice(month);
+
+  // Check existing submission for this editor + month
+  const existing = submissions.find(s => s.editorId === editorId && s.month === month);
+
+  if (existing) {
+    if (existing.status === 'pending') {
+      notice.innerHTML = `<div class="notice notice-warning">⏳ この月の提出は確認待ちです。内容を変更して再提出できます。</div>`;
+    } else if (existing.status === 'approved') {
+      notice.innerHTML = `<div class="notice notice-success">✅ この月の提出は承認済みです。再提出すると再確認が必要になります。</div>`;
+    } else {
+      notice.innerHTML = `<div class="notice notice-warning">❌ この月の提出は却下されました${existing.rejectComment ? '（' + esc(existing.rejectComment) + '）' : ''}。修正して再提出してください。</div>`;
+    }
+    // Load existing entries
+    entryRows = existing.entries.map(e => ({ ...e }));
+  } else {
+    notice.innerHTML = '';
+    entryRows = [{ id: uid(), title: '', vtypeId: videoTypes[0]?.id || '', count: 1 }];
+  }
+
+  renderEntryRows();
+}
+
+function renderEntryRows() {
+  const container = document.getElementById('entryRows');
+  if (entryRows.length === 0) {
+    container.innerHTML = '<p class="empty-msg" style="padding:12px 0">行を追加してください</p>';
+    return;
+  }
+  container.innerHTML = entryRows.map((row, i) => `
+    <div class="entry-row-grid" id="row-${row.id}">
+      <input type="text" value="${esc(row.title)}" placeholder="動画タイトル"
+        oninput="updateEntryRow('${row.id}', 'title', this.value)">
+      <select onchange="updateEntryRow('${row.id}', 'vtypeId', this.value)">
+        ${videoTypes.map(v =>
+          `<option value="${v.id}" ${v.id === row.vtypeId ? 'selected' : ''}>${esc(v.name)}</option>`
+        ).join('')}
+      </select>
+      <input type="number" min="1" value="${row.count}"
+        oninput="updateEntryRow('${row.id}', 'count', this.value)"
+        style="text-align:right;">
+      <button class="remove-btn" onclick="removeEntryRow('${row.id}')" title="削除">×</button>
+    </div>
+  `).join('');
+}
+
+function updateEntryRow(id, field, value) {
+  const row = entryRows.find(r => r.id === id);
+  if (!row) return;
+  if (field === 'count') row.count = parseInt(value) || 1;
+  else row[field] = value;
+}
+
+function addEntryRow() {
+  entryRows.push({ id: uid(), title: '', vtypeId: videoTypes[0]?.id || '', count: 1 });
+  renderEntryRows();
+}
+
+function removeEntryRow(id) {
+  entryRows = entryRows.filter(r => r.id !== id);
+  renderEntryRows();
+}
+
+function submitReport() {
+  const editorId = document.getElementById('editorSelect').value;
+  const month    = document.getElementById('editorMonth').value;
+  if (!editorId || !month) { toast('編集者と月を選んでください'); return; }
+
+  // Deadline check
+  const deadline = getDeadline(month);
+  const today = new Date(); today.setHours(0,0,0,0);
+  deadline.setHours(0,0,0,0);
+  if (today > deadline) {
+    if (!confirm('締め切り（' + deadline.toLocaleDateString('ja-JP') + '）を過ぎています。\nそれでも提出しますか？')) return;
+  }
+
+  // Sync current input values (in case user typed without triggering oninput)
+  document.querySelectorAll('#entryRows .entry-row-grid').forEach((rowEl, i) => {
+    const row = entryRows[i];
+    if (!row) return;
+    const titleInput = rowEl.querySelector('input[type="text"]');
+    const typeSelect = rowEl.querySelector('select');
+    const countInput = rowEl.querySelector('input[type="number"]');
+    if (titleInput) row.title = titleInput.value;
+    if (typeSelect) row.vtypeId = typeSelect.value;
+    if (countInput) row.count = parseInt(countInput.value) || 1;
+  });
+
+  const validEntries = entryRows.filter(r => r.title.trim());
+  if (validEntries.length === 0) {
+    toast('動画タイトルを1つ以上入力してください');
+    return;
+  }
+
+  // Remove previous submission for same editor+month
+  submissions = submissions.filter(s => !(s.editorId === editorId && s.month === month));
+
+  submissions.push({
+    id: uid(),
+    editorId,
+    month,
+    entries: validEntries.map(r => ({
+      id: r.id, title: r.title.trim(),
+      vtypeId: r.vtypeId, count: r.count
+    })),
+    status: 'pending',
+    submittedAt: Date.now(),
+    rejectComment: ''
+  });
+
+  saveAll();
+  updateReviewBadge();
+  toast('提出しました ✓');
+  onEditorOrMonthChange(); // refresh notice
+}
+
+// ===== Admin Review Tab =====
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  document.getElementById('filter-' + f).classList.add('active');
+  renderReviewList();
+}
+
+function renderReviewList() {
+  const el = document.getElementById('reviewList');
+  let list = [...submissions].sort((a, b) => b.submittedAt - a.submittedAt);
+  if (currentFilter !== 'all') list = list.filter(s => s.status === currentFilter);
+
+  if (list.length === 0) {
+    el.innerHTML = `<p class="empty-msg">該当する提出はありません</p>`;
+    return;
+  }
+
+  el.innerHTML = list.map(sub => {
+    const editor = editors.find(e => e.id === sub.editorId);
+    const editorName = editor ? editor.name : '（削除済み編集者）';
+    const statusBadge = {
+      pending:  '<span class="badge badge-pending">⏳ 未確認</span>',
+      approved: '<span class="badge badge-approved">✅ 承認済</span>',
+      rejected: '<span class="badge badge-rejected">❌ 却下</span>',
+    }[sub.status];
+    const dateStr = new Date(sub.submittedAt).toLocaleDateString('ja-JP', {
+      month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'
+    });
+    const deadline = getDeadline(sub.month);
+    const submittedDate = new Date(sub.submittedAt); submittedDate.setHours(0,0,0,0); deadline.setHours(0,0,0,0);
+    const lateBadge = submittedDate > deadline
+      ? '<span class="badge" style="background:#fee2e2;color:#dc2626;">⚠️ 締め切り後</span>' : '';
+
+    const entriesHtml = sub.entries.map(entry => {
+      const vtype = videoTypes.find(v => v.id === entry.vtypeId);
+      return `<div class="entry-item">
+        <span class="entry-title">${esc(entry.title)}</span>
+        <span class="entry-type">${vtype ? esc(vtype.name) : '?'}</span>
+        <span class="entry-count">× ${entry.count}本</span>
+      </div>`;
+    }).join('');
+
+    const actionBtns = sub.status === 'pending' ? `
+      <button class="btn btn-success btn-sm" onclick="approveSubmission('${sub.id}')">✅ 承認</button>
+      <button class="btn btn-warning btn-sm" onclick="openRejectModal('${sub.id}')">❌ 却下</button>
+    ` : sub.status === 'rejected' && sub.rejectComment ? `
+      <span style="font-size:.82rem;color:var(--gray-600);">コメント：${esc(sub.rejectComment)}</span>
+    ` : '';
+
+    return `
+      <div class="submission-card">
+        <div class="submission-card-header">
+          <span class="editor-name">${esc(editorName)}</span>
+          <span class="month-label">${sub.month.replace('-','年')}月</span>
+          ${statusBadge}
+          ${lateBadge}
+          <span class="submitted-at">${dateStr}提出</span>
+        </div>
+        <div class="submission-card-body">
+          <div class="entry-list">${entriesHtml}</div>
+          <div class="card-actions">
+            ${actionBtns}
+            <button class="btn btn-danger btn-sm" onclick="deleteSubmission('${sub.id}')">🗑 削除</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function approveSubmission(id) {
+  const sub = submissions.find(s => s.id === id);
+  if (!sub) return;
+  sub.status = 'approved';
+  sub.reviewedAt = Date.now();
+  saveAll();
+  updateReviewBadge();
+  renderReviewList();
+  toast('承認しました ✓');
+}
+
+function openRejectModal(id) {
+  rejectingSubId = id;
+  document.getElementById('rejectComment').value = '';
+  document.getElementById('rejectModal').classList.add('open');
+}
+
+function confirmReject() {
+  const sub = submissions.find(s => s.id === rejectingSubId);
+  if (!sub) return;
+  sub.status = 'rejected';
+  sub.rejectComment = document.getElementById('rejectComment').value.trim();
+  sub.reviewedAt = Date.now();
+  saveAll();
+  updateReviewBadge();
+  closeModal('rejectModal');
+  renderReviewList();
+  toast('却下しました');
+}
+
+function deleteSubmission(id) {
+  if (!confirm('この提出を削除しますか？')) return;
+  submissions = submissions.filter(s => s.id !== id);
+  saveAll();
+  updateReviewBadge();
+  renderReviewList();
+  toast('削除しました');
+}
+
+// ===== Salary Tab =====
+function renderSalaryMonthChips() {
+  const el = document.getElementById('salaryMonthChips');
+  const months = [...new Set(
+    submissions.filter(s => s.status === 'approved').map(s => s.month)
+  )].sort().reverse();
+
+  if (months.length === 0) {
+    el.innerHTML = '<p class="empty-msg">承認済みのデータがありません</p>';
+    document.getElementById('salaryCard').style.display = 'none';
+    return;
+  }
+
+  el.innerHTML = months.map(m => `
+    <button class="month-chip ${m === selectedSalaryMonth ? 'active' : ''}" onclick="showSalary('${m}')">
+      ${m.replace('-','年')}月
+    </button>
+  `).join('');
+
+  if (!selectedSalaryMonth || !months.includes(selectedSalaryMonth)) {
+    showSalary(months[0]);
+  } else {
+    showSalary(selectedSalaryMonth);
+  }
+}
+
+function showSalary(month) {
+  selectedSalaryMonth = month;
+  document.querySelectorAll('.month-chip').forEach(c => {
+    c.classList.toggle('active', c.textContent.trim() === month.replace('-','年') + '月');
+  });
+
+  document.getElementById('salaryTitle').textContent = month.replace('-','年') + '月 給料一覧';
+
+  // Get approved submissions for this month
+  const monthSubs = submissions.filter(s => s.status === 'approved' && s.month === month);
+
+  // Head
+  document.getElementById('salaryHead').innerHTML = `<tr>
+    <th style="text-align:left;">編集者</th>
+    ${videoTypes.map(v => `<th>${esc(v.name)}</th>`).join('')}
+    <th>給料合計</th>
+  </tr>`;
+
+  let grandTotal = 0;
+  const vtypeGrandTotal = {};
+  videoTypes.forEach(v => { vtypeGrandTotal[v.id] = 0; });
+
+  const rows = editors.map(editor => {
+    const sub = monthSubs.find(s => s.editorId === editor.id);
+    let edTotal = 0;
+    const vtypeCells = videoTypes.map(v => {
+      const count = sub
+        ? sub.entries.filter(e => e.vtypeId === v.id).reduce((s, e) => s + e.count, 0)
+        : 0;
+      const price = (editor.prices && editor.prices[v.id]) || 0;
+      const amount = count * price;
+      edTotal += amount;
+      vtypeGrandTotal[v.id] += count;
+      return `<td>${count > 0 ? count + ' 本' : '-'}<br><span class="subtotal">${count > 0 ? '¥' + fmt(amount) : ''}</span></td>`;
+    }).join('');
+    grandTotal += edTotal;
+    return `<tr>
+      <td>${esc(editor.name)}</td>
+      ${vtypeCells}
+      <td style="font-weight:700; color:var(--primary);">¥${fmt(edTotal)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('salaryBody').innerHTML = rows || '<tr><td colspan="10" class="empty-msg">データなし</td></tr>';
+  document.getElementById('salaryFoot').innerHTML = `<tr class="total-row">
+    <td>合計</td>
+    ${videoTypes.map(v => `<td>${vtypeGrandTotal[v.id]} 本</td>`).join('')}
+    <td>¥${fmt(grandTotal)}</td>
+  </tr>`;
+
+  document.getElementById('salaryCard').style.display = 'block';
+}
+
+function deleteMonthData() {
+  if (!selectedSalaryMonth) return;
+  if (!confirm(`${selectedSalaryMonth.replace('-','年')}月のデータをすべて削除しますか？\nこの操作は元に戻せません。`)) return;
+  submissions = submissions.filter(s => s.month !== selectedSalaryMonth);
+  selectedSalaryMonth = null;
+  saveAll();
+  updateReviewBadge();
+  renderSalaryMonthChips();
+  toast('削除しました');
+}
+
+// ===== Settings: Video Types =====
+function renderVtypeList() {
+  const el = document.getElementById('vtypeList');
+  const addRow = document.getElementById('addVtypeRow');
+  if (videoTypes.length === 0) {
+    el.innerHTML = '<p class="empty-msg" style="padding:8px 0">種類が登録されていません</p>';
+  } else {
+    el.innerHTML = videoTypes.map(v => `
+      <div class="vtype-row">
+        <div class="vtype-name">🎬 ${esc(v.name)}</div>
+        <button class="btn btn-ghost btn-sm" onclick="openEditVtype('${v.id}')">名前を変更</button>
+        <button class="btn btn-danger btn-sm" onclick="removeVtype('${v.id}')">削除</button>
+      </div>
+    `).join('');
+  }
+  addRow.style.display = videoTypes.length >= 5 ? 'none' : 'flex';
+}
+
+function addVtype() {
+  const name = document.getElementById('newVtypeName').value.trim();
+  if (!name) { toast('種類名を入力してください'); return; }
+  if (videoTypes.length >= 5) { toast('最大5種類まで登録できます'); return; }
+  videoTypes.push({ id: uid(), name });
+  saveAll();
+  document.getElementById('newVtypeName').value = '';
+  renderVtypeList();
+  renderPriceTable();
+  toast('追加しました');
+}
+
+function removeVtype(id) {
+  if (!confirm('この種類を削除しますか？')) return;
+  videoTypes = videoTypes.filter(v => v.id !== id);
+  editors.forEach(e => { if (e.prices) delete e.prices[id]; });
+  saveAll();
+  renderVtypeList();
+  renderPriceTable();
+  toast('削除しました');
+}
+
+function openEditVtype(id) {
+  editingVtypeId = id;
+  const v = videoTypes.find(x => x.id === id);
+  document.getElementById('editVtypeName').value = v ? v.name : '';
+  document.getElementById('editVtypeModal').classList.add('open');
+}
+
+function saveVtype() {
+  const name = document.getElementById('editVtypeName').value.trim();
+  if (!name) { toast('種類名を入力してください'); return; }
+  const v = videoTypes.find(x => x.id === editingVtypeId);
+  if (v) v.name = name;
+  saveAll();
+  renderVtypeList();
+  renderPriceTable();
+  closeModal('editVtypeModal');
+  toast('更新しました');
+}
+
+// ===== Settings: Editors =====
+function addEditor() {
+  const name = document.getElementById('newEditorName').value.trim();
+  if (!name) { toast('名前を入力してください'); return; }
+  editors.push({ id: uid(), name, prices: {} });
+  saveAll();
+  document.getElementById('newEditorName').value = '';
+  renderEditorSelect();
+  renderPriceTable();
+  toast('追加しました');
+}
+
+function renderPriceTable() {
+  const head = document.getElementById('priceHead');
+  const body = document.getElementById('priceBody');
+
+  if (editors.length === 0 || videoTypes.length === 0) {
+    head.innerHTML = '';
+    body.innerHTML = '<tr><td colspan="10" class="empty-msg">編集者と動画種類を両方登録すると単価を設定できます</td></tr>';
+    return;
+  }
+
+  head.innerHTML = `<tr>
+    <th>編集者</th>
+    ${videoTypes.map(v => `<th>単価：${esc(v.name)}</th>`).join('')}
+    <th>操作</th>
+  </tr>`;
+
+  body.innerHTML = editors.map(e => `
+    <tr>
+      <td style="font-weight:600;white-space:nowrap">${esc(e.name)}</td>
+      ${videoTypes.map(v => `<td>
+        <input type="number" min="0" value="${(e.prices && e.prices[v.id]) || 0}"
+          onchange="updatePrice('${e.id}','${v.id}',this.value)" placeholder="0">
+      </td>`).join('')}
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="removeEditor('${e.id}')">削除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function updatePrice(editorId, vtypeId, val) {
+  const e = editors.find(x => x.id === editorId);
+  if (!e) return;
+  if (!e.prices) e.prices = {};
+  e.prices[vtypeId] = parseInt(val) || 0;
+  saveAll();
+}
+
+function removeEditor(id) {
+  if (!confirm('この編集者を削除しますか？')) return;
+  editors = editors.filter(e => e.id !== id);
+  saveAll();
+  renderEditorSelect();
+  renderPriceTable();
+  toast('削除しました');
+}
+
+// ===== Utils =====
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function fmt(n) { return Number(n).toLocaleString('ja-JP'); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.getElementById('editVtypeModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal('editVtypeModal');
+});
+document.getElementById('rejectModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal('rejectModal');
+});
+
+init();
+</script>
+</body>
+</html>
